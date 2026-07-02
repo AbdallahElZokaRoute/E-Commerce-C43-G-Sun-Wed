@@ -115,6 +115,7 @@ class RegistrationViewModel @Inject constructor(
         if (validateFields()) {
             viewModelScope.launch {
                 isLoading.value = true
+                android.util.Log.e("API_ERROR", "Sending: email=${email.value}, phone=${phoneNumber.value}")
                 registrationUseCase.invoke(
                     RegistrationRequestParams(
                         password = password.value,

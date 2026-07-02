@@ -2,7 +2,6 @@ package com.route.e_commercec43gsunwed.screens.home.composable.home
 
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,19 +31,27 @@ import com.route.domain.model.products.ProductItem
 import com.route.e_commercec43gsunwed.LocalNavController
 import com.route.e_commercec43gsunwed.R
 import com.route.e_commercec43gsunwed.destinations.AppRoutes
-import com.route.e_commercec43gsunwed.screens.home.HomeViewModel
+import com.route.e_commercec43gsunwed.screens.home.CartViewModel
+import com.route.e_commercec43gsunwed.screens.home.composable.cart.CartContract
+import com.route.e_commercec43gsunwed.screens.home.composable.wishlist.WishlistContract
+import com.route.e_commercec43gsunwed.screens.home.composable.wishlist.WishlistViewModel
 import com.route.e_commercec43gsunwed.utils.CategoryCard
 import com.route.e_commercec43gsunwed.utils.ECommerceSearchAppBar
 import com.route.e_commercec43gsunwed.utils.ProductCard
 import com.route.e_commercec43gsunwed.utils.pager.ECommerceHorizontalPager
 
 @Composable
-fun HomeTab(modifier: Modifier = Modifier) {
+fun HomeTab(
+    modifier: Modifier = Modifier,
+    wishlistViewModel: WishlistViewModel,
+    cartViewModel: CartViewModel
+) {
     val colorScheme = MaterialTheme.colorScheme
     val viewModel: HomeViewModel = hiltViewModel()
     val state = viewModel.states.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
+
     LaunchedEffect(Unit) {
         viewModel.getCategories()
         viewModel.getProducts()
@@ -53,30 +60,33 @@ fun HomeTab(modifier: Modifier = Modifier) {
         viewModel.events.collect {
             when (it) {
                 HomeContract.Events.Idle -> {}
-                HomeContract.Events.NavigateToCart -> {}
+                HomeContract.Events.NavigateToCart -> {
+                    navController.navigate(AppRoutes.CartDestination)
+                }
                 is HomeContract.Events.NavigateToProductDetails -> {
                     navController.navigate(AppRoutes.ProductDetailsDestination(it.product?.id))
                 }
-
                 HomeContract.Events.NavigateToSearch -> {}
                 is HomeContract.Events.NavigateToSubCategory -> {}
                 is HomeContract.Events.ShowMessage -> {}
             }
         }
     }
-    LazyColumn(
-        modifier = modifier
-    ) {
+
+    LazyColumn(modifier = modifier) {
         item {
-            ECommerceSearchAppBar(onCartClick = {
-                viewModel.handleAction(HomeContract.Actions.ClickOnCart)
-            }, onSearchClick = {
-                viewModel.handleAction(HomeContract.Actions.ClickedOnSearch)
-            })
+            ECommerceSearchAppBar(
+                onCartClick = {
+                    viewModel.handleAction(HomeContract.Actions.ClickOnCart)
+                },
+                onSearchClick = {
+                    viewModel.handleAction(HomeContract.Actions.ClickedOnSearch)
+                }
+            )
         }
         item {
             ECommerceHorizontalPager(modifier = Modifier.padding(top = 8.dp))
-        } // E-Commerce Categories Home
+        }
         item {
             Row(
                 modifier = Modifier
@@ -99,37 +109,34 @@ fun HomeTab(modifier: Modifier = Modifier) {
                 )
             }
         }
-        val categoriesState = state.value.categories
 
+        val categoriesState = state.value.categories
         when (categoriesState) {
             is Result.Error -> {}
             is Result.Success -> {
                 item {
-                    CategoriesGrid(
-                        modifier = Modifier,
-                        categories = categoriesState.data
-                    )
+                    CategoriesGrid(modifier = Modifier, categories = categoriesState.data)
                 }
             }
-
-            null -> {
-
-            }
+            null -> {}
         }
+
         val productsState = state.value.products
         when (productsState) {
             is Result.Error -> {
                 Log.e("TAG", "HomeTab: Error ${productsState.failure.message}")
-
             }
-
             is Result.Success -> {
-                Log.e("TAG", "HomeTab: Success ${productsState.data}")
                 item {
-                    ProductsLazyRow(modifier = Modifier, productsState.data, viewModel = viewModel)
+                    ProductsLazyRow(
+                        modifier = Modifier,
+                        products = productsState.data,
+                        viewModel = viewModel,
+                        wishlistViewModel = wishlistViewModel,
+                        cartViewModel = cartViewModel
+                    )
                 }
             }
-
             null -> {}
         }
     }
@@ -139,36 +146,46 @@ fun HomeTab(modifier: Modifier = Modifier) {
 fun ProductsLazyRow(
     modifier: Modifier = Modifier,
     products: List<ProductItem>?,
-    viewModel: HomeViewModel
+    viewModel: HomeViewModel,
+    wishlistViewModel: WishlistViewModel,
+    cartViewModel: CartViewModel
 ) {
+    val wishlistState = wishlistViewModel.states.collectAsStateWithLifecycle()
+
     if (products != null)
         LazyRow(
             modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
-            items(products) {
+            items(products) { product ->
                 ProductCard(
                     modifier = Modifier,
-                    product = it,
+                    product = product,
+                    isWishlisted = wishlistState.value.wishlistItems.any { it.id == product.id },
                     onProductClick = {
-                        viewModel.handleAction(HomeContract.Actions.ClickedOnProduct(it))
+                        viewModel.handleAction(HomeContract.Actions.ClickedOnProduct(product))
                     },
                     onAddCartClick = {
-
+                        cartViewModel.handleAction(CartContract.Actions.AddToCart(product.id ?: ""))
                     },
                     onAddWishlistClick = {
-
-                    })
+                        wishlistViewModel.handleAction(
+                            WishlistContract.Actions.AddToWishlist(product)
+                        )
+                    }
+                )
             }
-
         }
 }
 
 @Composable
 fun CategoriesGrid(modifier: Modifier = Modifier, categories: List<CategoryItem>?) {
     if (categories != null)
-        LazyHorizontalGrid(modifier = modifier.height(250.dp), rows = GridCells.Fixed(2)) {
+        LazyHorizontalGrid(
+            modifier = modifier.height(250.dp),
+            rows = GridCells.Fixed(2)
+        ) {
             items(categories) {
                 CategoryCard(modifier = Modifier, category = it)
             }

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -68,6 +69,7 @@ fun CategoryCard(modifier: Modifier = Modifier, category: CategoryItem) {
 fun ProductCard(
     modifier: Modifier = Modifier,
     product: ProductItem,
+    isWishlisted: Boolean = false,
     onProductClick: (ProductItem) -> Unit,
     onAddCartClick: (ProductItem) -> Unit,
     onAddWishlistClick: (ProductItem) -> Unit
@@ -101,6 +103,9 @@ fun ProductCard(
             )
             Image(
                 painter = painterResource(R.drawable.ic_add_wishlist),
+                colorFilter = if (isWishlisted) {
+                    ColorFilter.tint(Color.Black)
+                } else null,
                 contentDescription = stringResource(R.string.add_to_wishlist_image),
                 modifier = Modifier
                     .clickable(true) {

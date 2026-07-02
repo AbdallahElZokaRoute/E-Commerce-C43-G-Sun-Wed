@@ -2,10 +2,12 @@ package com.route.e_commercec43gsunwed.screens.auth.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.util.CoilUtils.result
 import com.route.domain.model.Result
 import com.route.domain.model.auth.AuthResponse
 import com.route.domain.model.auth.request.LoginRequestParams
 import com.route.domain.usecases.auth.LoginUseCase
+import com.route.domain.usecases.auth.SaveTokenUseCase
 import com.route.e_commercec43gsunwed.utils.regex.isValidEmail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,7 +17,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class LoginViewModel @Inject constructor(private val loginUseCase: LoginUseCase) : ViewModel() {
+class LoginViewModel @Inject constructor(
+    private val loginUseCase: LoginUseCase,
+    private val saveTokenUseCase: SaveTokenUseCase
+) : ViewModel() {
     // StateFlow   vs    LiveData
     // Kotlin Coroutines
     //                                  0
@@ -39,23 +44,19 @@ class LoginViewModel @Inject constructor(private val loginUseCase: LoginUseCase)
         if (email.isEmpty() || email.isBlank()) {
             emailAddressErrorState.value = LoginValidator.Empty
             return false
-        } else
-            emailAddressErrorState.value = LoginValidator.Idle
+        } else emailAddressErrorState.value = LoginValidator.Idle
         if (!email.isValidEmail()) {
             emailAddressErrorState.value = LoginValidator.Invalid
             return false
-        } else
-            emailAddressErrorState.value = LoginValidator.Idle
+        } else emailAddressErrorState.value = LoginValidator.Idle
         if (password.isEmpty() || password.isBlank()) {
             passwordErrorState.value = LoginValidator.Empty
             return false
-        } else
-            passwordErrorState.value = LoginValidator.Idle
+        } else passwordErrorState.value = LoginValidator.Idle
         if (password.length < 6) {
             passwordErrorState.value = LoginValidator.Short
             return false
-        } else
-            passwordErrorState.value = LoginValidator.Idle
+        } else passwordErrorState.value = LoginValidator.Idle
         return true
     }
 
@@ -74,13 +75,15 @@ class LoginViewModel @Inject constructor(private val loginUseCase: LoginUseCase)
                 isLoading.value = true
                 loginUseCase.invoke(
                     LoginRequestParams(
-                        password = password.value,
-                        email = emailAddress.value
+                        password = password.value, email = emailAddress.value
                     )
                 ).collect {
                     loginState.value = it
                     isLoading.value = false
                     if (it is Result.Success) {
+                        it.data?.token?.let { token ->
+                            saveTokenUseCase.invoke(token)
+                        }
                         _loginDirections.emit(LoginDirections.Home)
                     }
                 }

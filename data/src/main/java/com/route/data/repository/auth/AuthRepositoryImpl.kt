@@ -3,6 +3,7 @@ package com.route.data.repository.auth
 import android.util.Log
 import com.route.domain.model.Result
 import com.route.domain.model.auth.AuthResponse
+import com.route.domain.model.auth.AuthUser
 import com.route.domain.model.auth.request.LoginRequestParams
 import com.route.domain.model.auth.request.RegistrationRequestParams
 import com.route.domain.repository.AuthLocalDataSource
@@ -31,6 +32,20 @@ class AuthRepositoryImpl @Inject constructor(
                         }
                     }
                 }
+                saveUserInfo(
+                    name = it.data?.authUser?.name ?: "",
+                    email = it.data?.authUser?.email ?: ""
+                ).collect {
+                    when (it) {
+                        is Result.Error -> {
+                            Log.e("TAG", "login: saveUserInfo Error : ${it.failure.message}")
+                        }
+
+                        is Result.Success -> {
+                            Log.e("TAG", "login: saveUserInfo Success !")
+                        }
+                    }
+                }
             }
         }
         return result
@@ -51,6 +66,20 @@ class AuthRepositoryImpl @Inject constructor(
                         }
                     }
                 }
+                saveUserInfo(
+                    name = it.data?.authUser?.name ?: "",
+                    email = it.data?.authUser?.email ?: ""
+                ).collect {
+                    when (it) {
+                        is Result.Error -> {
+                            Log.e("TAG", "Register: saveUserInfo Error : ${it.failure.message}")
+                        }
+
+                        is Result.Success -> {
+                            Log.e("TAG", "Register: saveUserInfo Success !")
+                        }
+                    }
+                }
             }
         }
         return result
@@ -64,5 +93,15 @@ class AuthRepositoryImpl @Inject constructor(
         return localDataSource.getToken()
     }
 
+    override suspend fun clearToken(): Flow<Result<Unit>> {
+        return localDataSource.clearToken()
+    }
 
+    override suspend fun saveUserInfo(name: String, email: String): Flow<Result<Unit>> {
+        return localDataSource.saveUserInfo(name, email)
+    }
+
+    override suspend fun getUserInfo(): Flow<Result<AuthUser>> {
+        return localDataSource.getUserInfo()
+    }
 }
